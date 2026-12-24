@@ -14,13 +14,33 @@ import requests
 
 log = logging.getLogger(__name__)
 
+DEFAULT_OPENAI_MODEL = "gpt-6-luna"
+
 
 def _get_openai_api_key() -> Optional[str]:
     return os.getenv("LASTVERSION_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")
 
 
 def _get_openai_model() -> str:
-    return os.getenv("LASTVERSION_OPENAI_MODEL", "gpt-4o-mini")
+    return os.getenv("LASTVERSION_OPENAI_MODEL", DEFAULT_OPENAI_MODEL)
+
+
+def _get_model_params(model: str) -> dict:
+    """Build the model-dependent part of the chat completions request.
+
+    GPT-6 models reason by default and reject a custom temperature unless
+    reasoning is turned off, while older models reject `reasoning_effort`.
+
+    Args:
+        model (str): OpenAI model name.
+
+    Returns:
+        dict: Request body parameters accepted by the model.
+    """
+    params = {"model": model, "temperature": 0.0, "max_completion_tokens": 600}
+    if model.startswith("gpt-6"):
+        params["reasoning_effort"] = "none"
+    return params
 
 
 def generate_changelog(raw_notes: str, context: dict) -> Optional[List[str]]:
@@ -29,7 +49,6 @@ def generate_changelog(raw_notes: str, context: dict) -> Optional[List[str]]:
     Args:
         raw_notes: Upstream release notes/description (markdown/plain).
         context: Minimal context like {"repo": str, "tag": str, "version": str}.
-        bullets: Target number of bullets (3-7 permitted).
 
     Returns:
         List of bullet strings (without leading dashes), or None on failure.
@@ -66,13 +85,11 @@ def generate_changelog(raw_notes: str, context: dict) -> Optional[List[str]]:
                 "Content-Type": "application/json",
             },
             json={
-                "model": _get_openai_model(),
+                **_get_model_params(_get_openai_model()),
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                "temperature": 0.0,
-                "max_tokens": 600,
                 "response_format": {
                     "type": "json_schema",
                     "json_schema": {
@@ -117,6 +134,8 @@ def generate_changelog(raw_notes: str, context: dict) -> Optional[List[str]]:
                         return cleaned
             except json.JSONDecodeError:
                 return None
+            return None
+        log.error("OpenAI changelog generation failed: HTTP %s: %s", response.status_code, response.text[:500])
         return None
     except (requests.RequestException, ValueError, KeyError):
         log.error("OpenAI changelog generation failed", exc_info=True)

@@ -1,6 +1,12 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Changed
+* `--changelog` now defaults to the `gpt-6-luna` model, because OpenAI shuts down `gpt-4o-mini` on 2027-01-14
+### Fixed
+* `--changelog` now logs an error when the OpenAI API rejects a request, instead of failing silently
+
 ## [3.6.20] - 2026-11-26
 ### Security
 * `lastversion extract` now rejects tar entries and links that point outside the extraction directory. Safe links within the archive are preserved. [Issue #246](https://github.com/dvershinin/lastversion/issues/246)

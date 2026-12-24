@@ -16,7 +16,7 @@ lastversion path/to/package.spec --changelog
 Environment variables:
 
 - `OPENAI_API_KEY` or `LASTVERSION_OPENAI_API_KEY`
-- `LASTVERSION_OPENAI_MODEL` (default: `gpt-4o-mini`)
+- `LASTVERSION_OPENAI_MODEL` (default: `gpt-6-luna`)
 
 Behavior:
 
