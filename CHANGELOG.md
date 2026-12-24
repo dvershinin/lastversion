@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [3.6.21] - 2026-12-24
 ### Changed
 * `--changelog` now defaults to the `gpt-6-luna` model, because OpenAI shuts down `gpt-4o-mini` on 2027-01-14
 ### Fixed
