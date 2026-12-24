@@ -193,7 +193,7 @@ def get_repo_data_from_spec(rpmspec_filename: str) -> dict:
         if not repo:
             log.critical(
                 "Failed to determine repo from %s. Please prepare your spec file using instructions: "
-                "https://lastversion.getpagespeed.com/spec-preparing.html",
+                "https://lastversion.getpagespeed.com/spec-preparing/",
                 rpmspec_filename,
             )
             sys.exit(1)
