@@ -1,5 +1,6 @@
 """Regression tests for holder transport retry configuration."""
 
+import requests.adapters
 from cachecontrol import CacheControlAdapter
 
 from lastversion.repo_holders.base import RETRY_METHODS, _make_retry
@@ -60,3 +61,22 @@ def test_make_retry_limits_methods_on_installed_urllib3():
     except AttributeError:
         methods = retries.method_whitelist
     assert methods == RETRY_METHODS
+
+
+def test_make_retry_uses_the_retry_class_requests_uses(monkeypatch):
+    """requests < 2.16 vendors urllib3; a standalone Retry is foreign to its adapter.
+
+    EL7 python36-requests 2.14.2 + python36-urllib3 1.25.6: HTTPAdapter's
+    Retry.from_int wrapped the standalone object as Retry(total=<Retry>) and the
+    first RemoteDisconnected crashed with "'Retry' and 'int'" instead of retrying.
+    """
+
+    class _VendoredRetry(requests.adapters.Retry):
+        """Stand-in for requests.packages.urllib3.util.retry.Retry."""
+
+    monkeypatch.setattr(requests.adapters, "Retry", _VendoredRetry)
+    retries = _make_retry(3, 0.1)
+
+    assert isinstance(retries, _VendoredRetry)
+    adapter = requests.adapters.HTTPAdapter(max_retries=retries)
+    assert adapter.max_retries is retries

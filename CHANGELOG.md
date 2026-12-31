@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [3.6.22] - 2027-01-01
+### Fixed
+* Network retries now work with requests < 2.16 (EL7 `python36-requests` 2.14.2). The retry policy was built from the standalone urllib3, which old requests' vendored adapter did not recognise, so the first dropped connection crashed with `TypeError: unsupported operand type(s) for -=: 'Retry' and 'int'` instead of being retried. It is now built from `requests.adapters.Retry`.
+
 ## [3.6.21] - 2026-12-24
 ### Changed
 * `--changelog` now defaults to the `gpt-6-luna` model, because OpenAI shuts down `gpt-4o-mini` on 2027-01-14

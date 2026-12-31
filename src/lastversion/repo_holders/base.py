@@ -10,10 +10,10 @@ import time
 
 import feedparser
 import requests
+import requests.adapters
 from cachecontrol import CacheControlAdapter
 from cachecontrol.caches.file_cache import FileCache
 from packaging.version import InvalidVersion
-from urllib3.util.retry import Retry
 
 from lastversion.__about__ import __version__
 from lastversion.config import get_config
@@ -32,8 +32,17 @@ log = logging.getLogger(__name__)
 RETRY_METHODS = frozenset(("GET", "HEAD"))
 
 
-def _make_retry(retries, backoff_factor, retry_cls=Retry):
+def _make_retry(retries, backoff_factor, retry_cls=None):
     """Build a urllib3 retry policy for idempotent requests across urllib3 versions.
+
+    The policy is built from the Retry class requests itself uses
+    (``requests.adapters.Retry``), not from a standalone ``urllib3`` import.
+    requests < 2.16 vendors its own urllib3, so on EL7 (python36-requests
+    2.14.2 next to python36-urllib3 1.25.6) a standalone Retry is a foreign
+    class: HTTPAdapter's ``Retry.from_int`` does not recognise it, wraps it as
+    ``Retry(total=<Retry>)``, and the first connection error crashes with
+    ``TypeError: unsupported operand type(s) for -=: 'Retry' and 'int'``
+    instead of retrying.
 
     urllib3 1.26 renamed ``method_whitelist`` to ``allowed_methods`` and 2.x
     dropped the old name. EL7/EL8 system packages still ship urllib3 < 1.26,
@@ -42,11 +51,14 @@ def _make_retry(retries, backoff_factor, retry_cls=Retry):
     Args:
         retries (int): Retry budget applied to total, connect, read and status.
         backoff_factor (float): Exponential backoff factor between attempts.
-        retry_cls (type): Retry class to instantiate (overridable for tests).
+        retry_cls (type): Retry class to instantiate (overridable for tests);
+            defaults to ``requests.adapters.Retry``, resolved at call time.
 
     Returns:
         urllib3.util.retry.Retry: Configured retry policy.
     """
+    if retry_cls is None:
+        retry_cls = requests.adapters.Retry
     kwargs = {
         "total": retries,
         "connect": retries,
